@@ -12,7 +12,7 @@ from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader
 
-from compare_scores import ENERGY, KEY, SCORE, read_labels, read_rows, site_key
+from cnn_eval.compare_scores import ENERGY, KEY, SCORE, read_labels, read_rows, site_key
 
 BASES = {"A": 1, "C": 2, "G": 3, "U": 4, "N": 5}
 SEQUENCES = ("mirna_sequence", "target_sequence")
