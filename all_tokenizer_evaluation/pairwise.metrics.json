@@ -1,0 +1,109 @@
+{
+  "encoding": "pairwise",
+  "encoder_settings": {
+    "pair_length": 12
+  },
+  "best_epoch": 35,
+  "epochs_run": 40,
+  "early_stopping_patience": 8,
+  "best_validation_standardized_mse": 0.3621951639652252,
+  "validation_standardized_mse": [
+    0.40417972207069397,
+    0.39210259914398193,
+    0.38237395882606506,
+    0.3823608458042145,
+    0.38037827610969543,
+    0.3783165514469147,
+    0.3746412396430969,
+    0.37599095702171326,
+    0.3740600347518921,
+    0.37618258595466614,
+    0.3725098669528961,
+    0.3699336647987366,
+    0.3708972632884979,
+    0.3715532720088959,
+    0.3728717267513275,
+    0.3738909959793091,
+    0.3684394657611847,
+    0.36900800466537476,
+    0.36811092495918274,
+    0.3675186038017273,
+    0.3675488829612732,
+    0.36728397011756897,
+    0.3688414692878723,
+    0.36692729592323303,
+    0.36710691452026367,
+    0.36522918939590454,
+    0.36479470133781433,
+    0.36635446548461914,
+    0.36376097798347473,
+    0.36460158228874207,
+    0.36439990997314453,
+    0.3637302815914154,
+    0.36351361870765686,
+    0.3625834584236145,
+    0.3621951639652252,
+    0.3654828667640686,
+    0.3636153042316437,
+    0.3625287115573883,
+    0.3640184700489044,
+    0.36248233914375305
+  ],
+  "group_by": "gene",
+  "seed": 42,
+  "test_sites": 59683,
+  "cnn": {
+    "Binding Energy (kcal/mol)": {
+      "mae": 2.3591363430023193,
+      "rmse": 3.0519325733184814,
+      "r2": 0.7659166541744707,
+      "mape_percent": 15.708362773582499,
+      "median_absolute_percentage_error": 12.643328551182288,
+      "percentage_error_sites": 59683,
+      "zero_reference_sites": 0
+    },
+    "Prediction Score": {
+      "mae": 0.09249887615442276,
+      "rmse": 0.1358865201473236,
+      "r2": 0.5141107530284537,
+      "mape_percent": 49.21938080431623,
+      "median_absolute_percentage_error": 37.7568111775897,
+      "percentage_error_sites": 59683,
+      "zero_reference_sites": 0
+    }
+  },
+  "between_output_rank_comparison": {
+    "full_sequence_packages": {
+      "mean_absolute_gap_pp": 26.62597785548161,
+      "median_absolute_gap_pp": 21.76918050366101,
+      "spearman_rho": 0.30701161013354106
+    },
+    "tokenized_cnn_predictions": {
+      "mean_absolute_gap_pp": 27.34422874086123,
+      "median_absolute_gap_pp": 18.883099039927615,
+      "spearman_rho": 0.1991782932086072
+    },
+    "mean_absolute_gap_change_pp": 0.7182508853796179,
+    "mean_absolute_per_site_signed_gap_error_pp": 15.659206650827874
+  },
+  "training_mean_baseline": {
+    "Binding Energy (kcal/mol)": {
+      "mae": 5.167877674102783,
+      "rmse": 6.308466911315918,
+      "r2": -0.00015727534259490916,
+      "mape_percent": 37.79124547153066,
+      "median_absolute_percentage_error": 28.495439229497773,
+      "percentage_error_sites": 59683,
+      "zero_reference_sites": 0
+    },
+    "Prediction Score": {
+      "mae": 0.14859941601753235,
+      "rmse": 0.19494521617889404,
+      "r2": -2.2389136102196616e-05,
+      "mape_percent": 95.20103268915808,
+      "median_absolute_percentage_error": 68.24644826478007,
+      "percentage_error_sites": 59683,
+      "zero_reference_sites": 0
+    }
+  }
+}
