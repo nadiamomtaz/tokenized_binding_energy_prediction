@@ -11,11 +11,12 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
+from time import perf_counter
 
-from compare_scores import percentiles
-from rna_cnn import BASES, LABELS, apply_convolution, load_examples, metrics, split_examples
-from tokenizers.bpe_mirna import apply_bpe, train_bpe
-from tokenizers.onehot_mirna_pairs import encode_pair_matrix
+from cnn_eval.compare_scores import percentiles
+from cnn_eval.rna_cnn import BASES, LABELS, apply_convolution, load_examples, metrics, split_examples
+from cnn_eval.tokenizers.bpe_mirna import apply_bpe, train_bpe
+from cnn_eval.tokenizers.onehot_mirna_pairs import encode_pair_matrix
 
 BASE_BY_ID = {value: base for base, value in BASES.items()}
 
@@ -62,7 +63,7 @@ class BloomCNN(nn.Module):
 
 
 def encode_wordpiece_splits(splits, mature):
-    from tokenizers.wordpiece_mirna import encode_wordpiece, train_wordpiece
+    from cnn_eval.tokenizers.wordpiece_mirna import encode_wordpiece, train_wordpiece
 
     vocabulary = train_wordpiece(mature)
     vocab = {token: index for index, token in enumerate(vocabulary, 1)}
@@ -79,7 +80,7 @@ def encode_wordpiece_splits(splits, mature):
 
 
 def encode_bloom_splits(splits, mature):
-    from tokenizers.bpe_bloom_mirna import UNKNOWN_TOKEN, build_presence_matrix
+    from cnn_eval.tokenizers.bpe_bloom_mirna import UNKNOWN_TOKEN, build_presence_matrix
 
     merges = train_bpe(mature)
     vocabulary = sorted({token for seq in mature for token in apply_bpe(seq, merges)}
@@ -183,7 +184,16 @@ def ranking_comparison(reference, predicted):
 
 def fit(splits, args, method):
     torch.manual_seed(args.seed)
+    start = perf_counter()
     inputs, encoder = encode_splits(splits, method, args.pair_length)
+    elapsed = perf_counter() - start
+
+    size_bytes = sum(
+        tensor.numel() * tensor.element_size()
+        for split in inputs
+        for tensor in split
+    )
+    print(f"{method}: encoding {elapsed:.3f}s, features {size_bytes / 1024**2:.2f} MiB")
     labels = [torch.tensor([row[2] for row in rows]) for rows in splits]
     mean = labels[0].mean(dim=0)
     std = labels[0].std(dim=0, unbiased=False)
@@ -225,7 +235,7 @@ def fit(splits, args, method):
                      "encoder_settings": encoder, "epoch": best_epoch},
                     args.out_dir / f"{method}.pt",
                 )
-        if args.patience is not None and epoch - best_epoch >= args.patience:
+        if args.earlystop is not None and epoch - best_epoch >= args.earlystop:
             print(f"{method}: stopped at epoch {epoch}, best epoch {best_epoch}", flush=True)
             break
 
@@ -239,7 +249,7 @@ def fit(splits, args, method):
         "encoder_settings": encoder,
         "best_epoch": best_epoch,
         "epochs_run": len(validation_curve),
-        "early_stopping_patience": args.patience,
+        "early_stopping_earlystop": args.earlystop,
         "best_validation_standardized_mse": best_loss,
         "validation_standardized_mse": validation_curve,
         "group_by": "gene",
@@ -258,10 +268,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("mirbench", "viennarna", "sequences", "out-dir"):
         parser.add_argument(f"--{option}", type=Path, required=True)
-    parser.add_argument("--encoding", choices=("bpe", "pairwise", "both", "wordpiece", "bpe_bloom", "new"), default="both")
+    parser.add_argument("--encoding", choices=("bpe", "pairwise", "both", "wordpiece", "bpe_bloom", "new", "all"), default="both")
     parser.add_argument("--pair-length", type=int, default=12)
     parser.add_argument("--epochs", type=int, default=4)
-    parser.add_argument("--patience", type=int,
+    parser.add_argument("--earlystop", type=int,
                         help="stop after this many epochs without a validation improvement")
     parser.add_argument("--save-models", action="store_true",
                         help="save the best validation checkpoint for each encoding")
@@ -271,16 +281,18 @@ def main():
     args = parser.parse_args()
     if min(args.pair_length, args.epochs, args.batch_size, args.threads) < 1:
         parser.error("Length, epochs, batch size and threads must be positive.")
-    if args.patience is not None and args.patience < 1:
-        parser.error("Patience must be positive.")
+    if args.earlystop is not None and args.earlystop < 1:
+        parser.error("earlystop must be positive.")
     torch.set_num_threads(args.threads)
     data_args = SimpleNamespace(mirbench=args.mirbench, viennarna=args.viennarna,
                                 sequences=args.sequences, group_by="gene", allow_partial=False)
     splits = split_examples(load_examples(data_args), args.seed)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    methods = {"both": ("pairwise", "bpe"), "new": ("bpe_bloom", "wordpiece")}.get(
-        args.encoding, (args.encoding,)
-    )
+    methods = {
+        "both": ("pairwise", "bpe"),
+        "new": ("bpe_bloom", "wordpiece"),
+        "all": ("pairwise", "bpe", "bpe_bloom", "wordpiece"),
+    }.get(args.encoding, (args.encoding,))
     for method in methods:
         fit(splits, args, method)
 
