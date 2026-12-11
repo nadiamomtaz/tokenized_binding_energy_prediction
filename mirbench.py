@@ -1,7 +1,8 @@
-import random
 import pandas as pd
 from miRBench.encoder import get_encoder
 from miRBench.predictor import get_predictor
+import tracemalloc
+import time
 
 interval = 20
 predictor_name = "miRBind_Klimentova2022"
@@ -13,7 +14,7 @@ def revcomp(s: str) -> str:
 
 mirnas = {}
 name = None
-with open("mature.fa") as fa:
+with open("100_mirnas.fa") as fa:
     for line in fa:
         line = line.strip()
         if line.startswith(">"):
@@ -21,12 +22,12 @@ with open("mature.fa") as fa:
         elif name and name.startswith("hsa-"):
             mirnas[name] = line.upper().replace("T", "U")
 
-random.seed(0)
-mirnas = {k: mirnas[k] for k in random.sample(sorted(mirnas), min(100, len(mirnas)))}
-
 sites = {}
 for mir_name, seq in mirnas.items():
     sites.setdefault(revcomp(seq[1:8]), []).append(mir_name)
+
+start = time.time()
+tracemalloc.start()
 
 rows = []
 seen = set()
@@ -59,7 +60,17 @@ if not df.empty:
 else:
     df["score"] = []
 
-with open("output.txt", "w") as out:
+
+with open("mirbench_output.txt", "w") as out:
     out.write("miRNA\trefseq_id\tgene\tposition\tkind\tPrediction Score\n")
     for r in df.itertuples(index=False):
         out.write(f"{r.miRNA}\t{r.refseq_id}\t{r.gene}\t{r.position}\t{r.kind}\t{float(r.score):.4f}\n")
+
+time.sleep(1)
+end = time.time()
+current, peak = tracemalloc.get_traced_memory()
+print(f"Current memory usage: {current / 10**6:.2f} MB")
+print(f"Peak memory usage: {peak / 10**6:.2f} MB")
+tracemalloc.stop()
+
+print(f"Total runtime of the program is {end - start} seconds")
