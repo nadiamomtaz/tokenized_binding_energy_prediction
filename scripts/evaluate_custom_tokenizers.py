@@ -13,10 +13,10 @@ from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
 from time import perf_counter
 
-from cnn_eval.compare_scores import percentiles
-from cnn_eval.rna_cnn import BASES, LABELS, apply_convolution, load_examples, metrics, split_examples
-from cnn_eval.tokenizers.bpe_mirna import apply_bpe, train_bpe
-from cnn_eval.tokenizers.onehot_mirna_pairs import encode_pair_matrix
+from compare_scores import percentiles
+from rna_cnn import BASES, LABELS, apply_convolution, load_examples, metrics, split_examples
+from bpe_mirna import apply_bpe, train_bpe
+from onehot_mirna_pairs import encode_pair_matrix
 
 BASE_BY_ID = {value: base for base, value in BASES.items()}
 
@@ -63,7 +63,7 @@ class BloomCNN(nn.Module):
 
 
 def encode_wordpiece_splits(splits, mature):
-    from cnn_eval.tokenizers.wordpiece_mirna import encode_wordpiece, train_wordpiece
+    from wordpiece_mirna import encode_wordpiece, train_wordpiece
 
     vocabulary = train_wordpiece(mature)
     vocab = {token: index for index, token in enumerate(vocabulary, 1)}
@@ -80,7 +80,7 @@ def encode_wordpiece_splits(splits, mature):
 
 
 def encode_bloom_splits(splits, mature):
-    from cnn_eval.tokenizers.bpe_bloom_mirna import UNKNOWN_TOKEN, build_presence_matrix
+    from bpe_bloom_mirna import UNKNOWN_TOKEN, build_presence_matrix
 
     merges = train_bpe(mature)
     vocabulary = sorted({token for seq in mature for token in apply_bpe(seq, merges)}
@@ -249,7 +249,7 @@ def fit(splits, args, method):
         "encoder_settings": encoder,
         "best_epoch": best_epoch,
         "epochs_run": len(validation_curve),
-        "early_stopping_earlystop": args.earlystop,
+        "early_stopping": args.earlystop,
         "best_validation_standardized_mse": best_loss,
         "validation_standardized_mse": validation_curve,
         "group_by": "gene",
