@@ -11,6 +11,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
+from time import perf_counter
 
 from compare_scores import percentiles
 from rna_cnn import BASES, LABELS, apply_convolution, load_examples, metrics, split_examples
@@ -183,7 +184,16 @@ def ranking_comparison(reference, predicted):
 
 def fit(splits, args, method):
     torch.manual_seed(args.seed)
+    start = perf_counter()
     inputs, encoder = encode_splits(splits, method, args.pair_length)
+    elapsed = perf_counter() - start
+
+    size_bytes = sum(
+        tensor.numel() * tensor.element_size()
+        for split in inputs
+        for tensor in split
+    )
+    print(f"{method}: encoding {elapsed:.3f}s, features {size_bytes / 1024**2:.2f} MiB")
     labels = [torch.tensor([row[2] for row in rows]) for rows in splits]
     mean = labels[0].mean(dim=0)
     std = labels[0].std(dim=0, unbiased=False)
