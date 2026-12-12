@@ -15,7 +15,8 @@ python -m pip install numpy pandas torch ViennaRNA
 - **NumPy** and **pandas** are used by tokenizer and feature-generation scripts.
 - **PyTorch** is used by CNN training and evaluation scripts.
 - **ViennaRNA** provides the `RNA` Python module used for energy calculations.
-- **miRBench** is required only by the miRBench scoring script. Install it using the instructions for the miRBench source/version used in this project; this repository does not specify or pin it.
+- **miRBench** is required by `scripts/mirbench.py` and for `benchmarking.py --method mirbind`. Install it using the instructions for the miRBench source/version used in this project; this repository does not specify or pin it.
+- **TensorFlow** is required for `benchmarking.py --method mirbind`; install it separately from the general dependencies above.
 
 ## Input data
 
@@ -99,6 +100,49 @@ python scripts/evaluate_custom_tokenizers.py \
 ```
 
 The custom evaluator learns BPE merges from training-split miRNA sequences and applies those merges to both the miRNA and target-window sequences. Its data split is by gene. The standalone CNN also accepts `--group-by refseq_id` or `--group-by miRNA`.
+
+### Runtime and memory benchmarking
+
+- [scripts/benchmarking.py](scripts/benchmarking.py) — benchmarks scoring time and peak process memory for ViennaRNA, miRBench, or a trained pairwise one-hot CNN, using the same prepared sequence pairs.
+
+The script samples up to 5,000 pairs by default from the sequence TSV. It reports setup time separately from scoring time, throughput, and peak RSS. The sample is reproducible with `--seed`.
+
+To benchmark ViennaRNA:
+
+```bash
+python scripts/benchmarking.py \
+  --method viennarna \
+  --sequences site_sequences.tsv
+```
+
+To benchmark miRBind:
+
+```bash
+python scripts/benchmarking.py \
+  --method mirbind \
+  --sequences site_sequences.tsv
+```
+
+To benchmark the one-hot CNN, first train and save the pairwise model:
+
+```bash
+python scripts/evaluate_custom_tokenizers.py \
+  --mirbench mirbench_output.txt \
+  --viennarna viennarna_output.txt \
+  --sequences site_sequences.tsv \
+  --out-dir all_tokenizer_evaluation \
+  --encoding pairwise \
+  --save-models
+  ```
+
+Then pass its checkpoint to the benchmark:
+
+```bash
+python scripts/benchmarking.py \
+  --method onehot_cnn \
+  --sequences site_sequences.tsv \
+  --checkpoint all_tokenizer_evaluation/pairwise.pt
+```
 
 ### Standalone tokenizers and feature generation
 
