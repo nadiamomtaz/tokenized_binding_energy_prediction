@@ -5,11 +5,33 @@ import csv
 import json
 import math
 from pathlib import Path
-from statistics import StatisticsError, correlation
+from statistics import StatisticsError
 
 KEY = ("miRNA", "refseq_id", "gene", "position", "kind")
 ENERGY = "Binding Energy (kcal/mol)"
 SCORE = "Prediction Score"
+
+
+def correlation(x, y):
+    """Return Pearson's correlation coefficient for two numeric sequences."""
+    if len(x) != len(y):
+        raise StatisticsError("x and y must have the same number of data points")
+    if len(x) < 2:
+        raise StatisticsError("at least two data points are required")
+
+    mean_x = math.fsum(x) / len(x)
+    mean_y = math.fsum(y) / len(y)
+    centered_x = [value - mean_x for value in x]
+    centered_y = [value - mean_y for value in y]
+    sum_sq_x = math.fsum(value * value for value in centered_x)
+    sum_sq_y = math.fsum(value * value for value in centered_y)
+    if sum_sq_x == 0 or sum_sq_y == 0:
+        raise StatisticsError("at least one of the inputs is constant")
+
+    covariance = math.fsum(
+        left * right for left, right in zip(centered_x, centered_y)
+    )
+    return covariance / math.sqrt(sum_sq_x * sum_sq_y)
 
 
 def read_rows(path, required):
